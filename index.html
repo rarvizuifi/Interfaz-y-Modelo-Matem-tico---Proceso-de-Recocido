@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <title>Simulador de Recocido Industrial &mdash; Modelo EDPF 2D</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    <meta name="description" content="Simulador interactivo de recocido industrial con atmósfera de H₂: modelo térmico EDPF 2D, análisis de sensibilidad, optimización de costos, diagrama de fases Fe–C y exportación a Excel.">
+
+    <!-- Tipografías: Montserrat (títulos), Oxygen (texto) y JetBrains Mono (cifras del simulador) -->
+    <link href="https://fonts.googleapis.com/css?family=Montserrat:400,700|Oxygen:400,700|JetBrains+Mono:400,500,600" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/animate.css">
+    <link rel="stylesheet" href="css/owl.carousel.min.css">
+    <link rel="stylesheet" href="css/jquery.fancybox.min.css">
+
+    <link rel="stylesheet" href="fonts/ionicons/css/ionicons.min.css">
+    <link rel="stylesheet" href="fonts/fontawesome/css/font-awesome.min.css">
+
+    <!-- Theme Style -->
+    <link rel="stylesheet" href="css/style.css">
+
+    <!-- Librerías del simulador -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js" onload="if (window.renderizarEcuacionesKaTeX) renderizarEcuacionesKaTeX();"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="if (window.renderizarEcuacionesKaTeX) renderizarEcuacionesKaTeX();"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <!-- Estilos propios: página + simulador (van DESPUÉS de style.css) -->
+    <link rel="stylesheet" href="css/simulador.css">
+  </head>
+  <body>
+
+    <header role="banner">
+      <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container-fluid">
+          <a class="navbar-brand" href="index.html">Recocido <span>EDPF</span></a>
+          <button class="navbar-toggler" type="button" data-toggle="collapse" data-target="#navbarsExample05" aria-controls="navbarsExample05" aria-expanded="false" aria-label="Toggle navigation">
+            <span class="navbar-toggler-icon"></span>
+          </button>
+
+          <div class="collapse navbar-collapse" id="navbarsExample05">
+            <ul class="navbar-nav pl-md-5 ml-auto">
+              <li class="nav-item">
+                <a class="nav-link active" href="#inicio">Inicio</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#que-hace">Qué hace</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#secciones">Secciones</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="#simulador">Simulador</a>
+              </li>
+              <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" href="#simulador" id="dropdown04" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">Análisis</a>
+                <div class="dropdown-menu" aria-labelledby="dropdown04">
+                  <a class="dropdown-item" href="#sec-graficas-hero">Simulación y curvas</a>
+                  <a class="dropdown-item" href="#sec-costos">Costos y optimización</a>
+                  <a class="dropdown-item" href="#sec-parametros">Sensibilidad y pesos</a>
+                  <a class="dropdown-item" href="#sec-fases">Diagrama de fases</a>
+                  <a class="dropdown-item" href="#sec-error">Cuantificación de error</a>
+                  <a class="dropdown-item" href="#sec-calor">Calor 2D en rodillo</a>
+                  <a class="dropdown-item" href="#sec-excel">Descargar Excel</a>
+                  <a class="dropdown-item" href="#sec-ecuaciones">Ecuaciones exactas</a>
+                </div>
+              </li>
+            </ul>
+
+            <ul class="navbar-nav ml-auto">
+              <li class="nav-item cta-btn">
+                <a class="nav-link" href="#simulador">Abrir simulador</a>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </nav>
+    </header>
+    <!-- END header -->
+
+    <div class="top-shadow"></div>
+
+    <section class="home-slider owl-carousel" id="inicio">
+      <!-- IMAGEN: reemplazar images/industrial_hero_1.jpg por la foto/render del horno -->
+      <div class="slider-item" style="background-image: url('images/industrial_hero_1.jpg'); background-color: #1b1d21;">
+        <div class="container">
+          <div class="row slider-text align-items-center justify-content-center">
+            <div class="col-lg-7 text-center col-sm-12 element-animate">
+              <h1 class="mb-4"><span>Simulador de Recocido Industrial</span></h1>
+              <p class="mb-5 w-75">Modelo térmico EDPF 2D del horno con atmósfera de H₂: ajusta los parámetros, compara contra el caso base calibrado y optimiza la operación.</p>
+              <div><a href="#simulador" class="btn btn-primary px-4 py-3">Abrir el simulador</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IMAGEN: reemplazar images/industrial_hero_2.jpg -->
+      <div class="slider-item" style="background-image: url('images/industrial_hero_2.jpg'); background-color: #1b1d21;">
+        <div class="container">
+          <div class="row slider-text align-items-center justify-content-center">
+            <div class="col-lg-7 text-center col-sm-12 element-animate">
+              <h1 class="mb-4"><span>Calor 2D, fases Fe–C y costos</span></h1>
+              <p class="mb-5 w-75">Cinco aceros SAE (1006–1020), 19 controles ajustables y exportación de los resultados a Excel.</p>
+              <div><a href="#secciones" class="btn btn-primary px-4 py-3">Ver las secciones</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- END slider -->
+
+    <section class="section" id="que-hace">
+      <div class="container">
+        <div class="row mb-5">
+          <div class="col-12 text-center">
+            <h2>Qué puedes hacer con el simulador</h2>
+          </div>
+        </div>
+        <div class="row align-items-stretch">
+          <div class="col-lg-4 order-lg-2">
+            <!-- IMAGEN: reemplazar images/industrial_feature_1.jpg -->
+            <div class="scaling-image h-100"><div class="frame h-100"><div class="feature-img-bg h-100" style="background-image: url('images/industrial_feature_1.jpg'); background-color: #343a40;"></div></div></div>
+          </div>
+
+          <div class="col-md-6 col-lg-4 feature-1-wrap d-md-flex flex-md-column order-lg-1">
+
+            <div class="feature-1 d-md-flex">
+              <div class="align-self-center">
+                <span class="ion ion-flame display-4 text-primary"></span>
+                <h3>Modelo térmico EDPF 2D</h3>
+                <p>Calcula la evolución térmica del acero dentro del horno con H₂ mediante una ecuación diferencial parcial fraccional en 2D.</p>
+              </div>
+            </div>
+
+            <div class="feature-1 d-md-flex">
+              <div class="align-self-center">
+                <span class="ion ion-stats-bars display-4 text-primary"></span>
+                <h3>Comparación con el caso base</h3>
+                <p>Contrasta tu configuración con un caso base calibrado: tiempo de ciclo, coeficiente convectivo, gradiente térmico y alerta de sticking.</p>
+              </div>
+            </div>
+
+          </div>
+
+          <div class="col-md-6 col-lg-4 feature-1-wrap d-md-flex flex-md-column order-lg-3">
+
+            <div class="feature-1 d-md-flex">
+              <div class="align-self-center">
+                <span class="ion ion-cash display-4 text-primary"></span>
+                <h3>Costos y optimización</h3>
+                <p>Evalúa la función de costos J y busca la operación óptima variando velocidad, presión y rampa.</p>
+              </div>
+            </div>
+
+            <div class="feature-1 d-md-flex">
+              <div class="align-self-center">
+                <span class="ion ion-calculator display-4 text-primary"></span>
+                <h3>Verificación numérica</h3>
+                <p>Error de malla (GCI), balance global de energía y brecha frente al modelo clásico de Fourier.</p>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <section class="section sim-stats text-center">
+      <div class="container">
+        <div class="row">
+          <div class="col-md-4 mb-4 mb-md-0 element-animate">
+            <div class="num">19</div>
+            <div class="label">controles ajustables</div>
+          </div>
+          <div class="col-md-4 mb-4 mb-md-0 element-animate">
+            <div class="num">5</div>
+            <div class="label">aceros SAE (1006–1020)</div>
+          </div>
+          <div class="col-md-4 element-animate">
+            <div class="num">8</div>
+            <div class="label">secciones de análisis</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section element-animate">
+      <div class="container">
+        <div class="row align-items-center mb-5">
+          <div class="col-lg-7 order-md-2">
+            <!-- IMAGEN: reemplazar images/industrial_featured_img_1.jpg (captura de las gráficas del simulador, por ejemplo) -->
+            <div class="scaling-image"><div class="frame"><img src="images/industrial_featured_img_1.jpg" alt="Gráficas del simulador" class="img-fluid"></div></div>
+          </div>
+          <div class="col-md-5 pr-md-5 mb-5">
+            <div class="block-41">
+              <h2 class="block-41-heading mb-5">Ajusta, simula y decide</h2>
+              <div class="block-41-text">
+                <p>Mueve cualquier control del panel de parámetros y las gráficas y los indicadores se actualizan al instante. Al soltarlo, el simulador recalcula el análisis de sensibilidad, las métricas de error y los mapas de calor 2D.</p>
+                <p><a href="#simulador" class="readmore">Ir al simulador <span class="ion-android-arrow-dropright-circle"></span></a></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section border-t pb-0" id="secciones">
+      <div class="container">
+        <div class="row justify-content-center mb-5 element-animate">
+          <div class="col-md-8 text-center">
+            <h2 class="heading mb-4">Secciones del simulador</h2>
+            <p class="mb-5 lead">Cada bloque del análisis tiene su propia sección. Elige una para ir directo a ella.</p>
+          </div>
+        </div>
+      </div>
+      <div class="container-fluid">
+        <div class="row no-gutters">
+          <div class="col-md-4 element-animate">
+            <a href="#sec-costos" class="link-thumbnail">
+              <h3>Costos y optimización</h3>
+              <span class="ion-plus icon"></span>
+              <img src="images/industrial_img_1.jpg" alt="Costos y optimización" class="img-fluid">
+            </a>
+          </div>
+          <div class="col-md-4 element-animate">
+            <a href="#sec-parametros" class="link-thumbnail">
+              <h3>Sensibilidad y pesos</h3>
+              <span class="ion-plus icon"></span>
+              <img src="images/industrial_img_2.jpg" alt="Sensibilidad y pesos" class="img-fluid">
+            </a>
+          </div>
+          <div class="col-md-4 element-animate">
+            <a href="#sec-fases" class="link-thumbnail">
+              <h3>Diagrama de fases Fe–C</h3>
+              <span class="ion-plus icon"></span>
+              <img src="images/industrial_img_3.jpg" alt="Diagrama de fases Fe–C" class="img-fluid">
+            </a>
+          </div>
+          <div class="col-md-4 element-animate">
+            <a href="#sec-error" class="link-thumbnail">
+              <h3>Cuantificación del error</h3>
+              <span class="ion-plus icon"></span>
+              <img src="images/industrial_img_4.jpg" alt="Cuantificación del error" class="img-fluid">
+            </a>
+          </div>
+          <div class="col-md-4 element-animate">
+            <a href="#sec-calor" class="link-thumbnail">
+              <h3>Calor 2D en el rodillo</h3>
+              <span class="ion-plus icon"></span>
+              <img src="images/industrial_img_5.jpg" alt="Calor 2D en el rodillo" class="img-fluid">
+            </a>
+          </div>
+          <div class="col-md-4 element-animate">
+            <a href="#sec-ecuaciones" class="link-thumbnail">
+              <h3>Ecuaciones exactas</h3>
+              <span class="ion-plus icon"></span>
+              <img src="images/industrial_img_6.jpg" alt="Ecuaciones exactas" class="img-fluid">
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- END section -->
+
+    <!-- ============================================================ -->
+    <!-- SIMULADOR (contenido original de index_og.html)              -->
+    <!-- Todos los id y funciones se conservan; los estilos viven en  -->
+    <!-- css/simulador.css con alcance .sim-root                      -->
+    <!-- ============================================================ -->
+    <section class="section sim-section" id="simulador">
+      <div class="container">
+        <div class="row justify-content-center mb-5">
+          <div class="col-md-8 text-center">
+            <h2 class="heading mb-4">Simulador interactivo</h2>
+            <p class="lead">Ajusta los parámetros del panel y revisa las gráficas, los costos, la sensibilidad y los mapas 2D.</p>
+          </div>
+        </div>
+      </div>
+      <div class="container-fluid sim-wrap">
+        <div class="sim-root">
+
+  <div class="sim-subnav">
+    <div class="logo-container"><div class="sim-title">Simulador de Recocido Industrial — Análisis EDPF 2D</div></div>
+    <nav class="nav-sections">
+      <a href="#sec-graficas-hero" class="sim-nav-link">1. Simulación & Curvas</a>
+      <a href="#sec-costos" class="sim-nav-link">2. Costos & Optimización</a>
+      <a href="#sec-parametros" class="sim-nav-link">3. Sensibilidad y Pesos</a>
+      <a href="#sec-fases" class="sim-nav-link">4. Diagrama de Fases</a>
+      <a href="#sec-error" class="sim-nav-link">5. Cuantificación de Error</a>
+      <a href="#sec-calor" class="sim-nav-link">6. Calor 2D en Rodillo</a>
+      <a href="#sec-excel" class="sim-nav-link">7. Descargar Excel</a>
+      <a href="#sec-ecuaciones" class="sim-nav-link">8. Ecuaciones Exactas</a>
+    </nav>
+  </div>
+  <div class="container-layout">
+
+    <!-- ============================================================== -->
+    <!-- FILA SUPERIOR: PANEL DE PARÁMETROS + GRÁFICA 1 -->
+    <!-- ============================================================== -->
+    <div class="top-hero-grid" id="sec-graficas-hero">
+      
+      <!-- COLUMNA IZQUIERDA: PARÁMETROS EN 4 PESTAÑAS -->
+      <aside>
+        <div class="sim-card">
+          <h2>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V10M18 20V4M6 20v-4"/></svg>
+            Parámetros del Sistema (EDPF 2D)
+          </h2>
+
+          <div style="margin-bottom: 12px;">
+            <label style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:5px;">Seleccionar Acero SAE:</label>
+            <select id="selAcero" onchange="cambiarPresetMetal()">
+              <option value="1006">SAE 1006 (0.06% C | T_trans=745°C | ρ=7870 kg/m³)</option>
+              <option value="1008">SAE 1008 (0.08% C | T_trans=740°C | ρ=7860 kg/m³)</option>
+              <option value="1010">SAE 1010 (0.10% C | T_trans=735°C | ρ=7850 kg/m³)</option>
+              <option value="1015">SAE 1015 (0.15% C | T_trans=730°C | ρ=7840 kg/m³)</option>
+              <option value="1020">SAE 1020 (0.20% C | T_trans=725°C | ρ=7830 kg/m³)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Umbral / Contacto (\(T_{umbral}\)):</span>
+              <span class="control-val" id="valTumbral" style="text-align:right;">635.0 °C<br><span style="font-size:0.78rem; color:#64748b;">1,175.0 °F</span></span>
+            </div>
+            <input type="range" id="rngTumbral" min="600.0" max="720.0" step="5.0" value="635.0" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+          </div>
+
+          <!-- TABS -->
+          <div class="tabs-nav">
+            <button class="tab-btn active" onclick="switchTab(event, 'tabOper')">Horno / H₂</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tabFrac')">Fraccionarios</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tabTermo')">Cp & Conduc.</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tabGeom')">Geometría</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tabGas')">Gas Excel/CSV</button>
+          </div>
+
+          <!-- TAB 1: OPERATIVOS -->
+          <div id="tabOper" class="sim-tab-pane active">
+            <div class="control-group">
+              <div class="control-label">
+                <span>Rampa (\(\dot{T} = dT/dt\)):</span>
+                <span class="control-val" id="valRampa">0.0136 °C/s</span>
+              </div>
+              <input type="range" id="rngRampa" min="0.008" max="0.14" step="0.0005" value="0.0136" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+              <span style="font-size:0.84rem; color:var(--text-muted);" id="valRampaHora">~49.0 °C/h | ~88.1 °F/h</span>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Presión H₂ (\(P_{H_2}\)):</span>
+                <span class="control-val" id="valPresion">3.50 bar</span>
+              </div>
+              <input type="range" id="rngPresion" min="2.0" max="5.5" step="0.1" value="3.5" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Caudal Volumétrico H₂ (\(Q\)):</span>
+                <span class="control-val" id="valCaudal">52,000 ft³/min</span>
+              </div>
+              <input type="range" id="rngCaudal" min="25000" max="90000" step="500" value="52000" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+              <span style="font-size:0.84rem; color:var(--text-muted);" id="valCaudalSub">24.54 m³/s | v ≈ 11.7 m/s</span>
+            </div>
+          </div>
+
+          <!-- TAB: CURVA DEL GAS PROTECTOR (EXCEL / CSV) -->
+          <div id="tabGas" class="sim-tab-pane">
+            <div class="control-group">
+              <label for="archivoCurvaGas" class="control-label">Curva del gas protector (Excel o CSV)</label>
+              <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:8px; line-height:1.45;">
+                Dos columnas: tiempo desde el inicio y temperatura (°C). Encabezado opcional;
+                admite Excel (<code>.xlsx</code>, <code>.xls</code>) o <code>.csv</code>.
+                Temperaturas admitidas: 25–900 °C (mínimo 2 puntos).
+              </p>
+              <label for="unidadCurvaGas" style="font-size:0.86rem; font-weight:600; color:#334155; display:block; margin-bottom:4px;">Unidad del tiempo del archivo</label>
+              <select id="unidadCurvaGas" onchange="cargarCurvaGas()">
+                <option value="3600">Horas</option>
+                <option value="60">Minutos</option>
+                <option value="1">Segundos</option>
+              </select>
+              <input id="archivoCurvaGas" type="file" accept=".xlsx,.xls,.csv,text/csv" onchange="cargarCurvaGas()" style="width:100%; margin:10px 0; font-size:0.86rem;">
+              <button type="button" class="sim-btn sim-btn-secondary" style="width:100%;" onclick="quitarCurvaGas()">Usar rampa original</button>
+              <p id="estadoCurvaGas" role="status" aria-live="polite" style="font-size:0.85rem; color:#334155; margin-top:10px; line-height:1.45;">
+                Sin archivo: rampa original hasta 898.9 °C y temperatura constante después.
+              </p>
+              <p style="font-size:0.84rem; color:var(--text-muted); margin-top:6px; line-height:1.45;">
+                Se interpola linealmente entre puntos y se mantiene el primer/último valor fuera del intervalo.
+                Se aplica al caso actual y al caso base (máx. 50 h).
+              </p>
+              <p id="estadoUmbralGas" role="status" style="font-size:0.86rem; font-weight:700; color:#ea580c; margin-top:6px;"></p>
+            </div>
+          </div>
+
+          <!-- TAB 2: FRACCIONARIOS -->
+          <div id="tabFrac" class="sim-tab-pane">
+            <div class="control-group">
+              <div class="control-label">
+                <span>Contacto Interlaminar (\(f_c\)):</span>
+               <span class="control-val" id="valFc">1.40 %</span>
+              </div>
+             <input type="range" id="rngFc" min="0" max="100" step="0.5" value="62.92" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px; font-size:0.84rem; flex-wrap:wrap; gap:4px;">
+               <span style="color:var(--text-muted);">Base BAF: 1.40% | Flojo: 0.055% | Sólido: 100%</span>
+               <span id="valFcRealSub" style="font-family:'JetBrains Mono',monospace; color:#059669; font-weight:600;">f_c real: 0.014000 (1.40%)</span>
+             </div>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Caputo Temporal Calculado (\(\alpha\)):</span>
+                <span class="control-val" id="valAlpha">0.847</span>
+              </div>
+              <span style="font-size:0.84rem; color:var(--text-muted);" id="lblAlphaInfo">Derivado de f_c, k_z0 y k_H2(T) | Base: 0.85</span>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Riesz Radial Calculado (\(\beta\)):</span>
+                <span class="control-val" id="valBeta">1.923</span>
+              </div>
+              <span style="font-size:0.84rem; color:var(--text-muted);" id="lblBetaInfo">Derivado de ξ_geo(f_c, k_z0, k_H2) y δ_lam | Base: 1.92</span>
+            </div>
+          </div>
+
+          <!-- TAB 3: Cp & CONDUCTIVIDAD -->
+          <div id="tabTermo" class="sim-tab-pane">
+            <div class="control-group">
+              <div class="control-label">
+                <span>Cond. Base del Gas (\(k_{\text{gas},0}\)):</span>
+                <span class="control-val" id="valKgas0">0.181 W/m·K</span>
+              </div>
+              <input type="range" id="rngKgas0" min="0.026" max="0.181" step="0.001" value="0.181" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+              <span style="font-size:0.71rem; color:var(--text-muted);">100% N₂: 0.026 | Mezcla HNX: 0.050–0.120 | 100% H₂: 0.181</span>
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Cond. Radial Base (\(k_{r0}\)):</span>
+                <span class="control-val" id="valKr0">18.80 W/m·K</span>
+              </div>
+              <input type="range" id="rngKr0" min="10.0" max="20.0" step="0.1" value="18.80" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Cond. Axial Base (\(k_{z0}\)):</span>
+                <span class="control-val" id="valKz0">52.8 W/m·K</span>
+              </div>
+              <input type="range" id="rngKz0" min="40.0" max="62.0" step="0.2" value="52.8" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Entalpía Transición (\(\Delta H\)):</span>
+                <span class="control-val" id="valDeltaH">18000 J/kg</span>
+              </div>
+              <input type="range" id="rngDeltaH" min="12000" max="24000" step="500" value="18000" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+          </div>
+
+          <!-- TAB 4: GEOMETRÍA -->
+          <div id="tabGeom" class="sim-tab-pane">
+            <div class="control-group">
+              <div class="control-label">
+                <span>Radio Interior (\(R_{int}\)):</span>
+                <span class="control-val" id="valRint">0.254 m</span>
+              </div>
+              <input type="range" id="rngRint" min="0.20" max="0.33" step="0.005" value="0.254" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Radio Exterior (\(R_{ext}\)):</span>
+                <span class="control-val" id="valRext">0.9145 m</span>
+              </div>
+              <input type="range" id="rngRext" min="0.650" max="0.9145" step="0.005" value="0.9145" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Ancho Bobina (\(H_c\)):</span>
+                <span class="control-val" id="valHc">1.320 m</span>
+              </div>
+              <input type="range" id="rngHc" min="0.720" max="1.320" step="0.02" value="1.320" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Campana (\(D_{camp}\)):</span>
+                <span class="control-val" id="valDcamp">2.451 m</span>
+              </div>
+              <input type="range" id="rngDcamp" min="2.20" max="2.75" step="0.01" value="2.451" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+
+            <div class="control-group">
+              <div class="control-label">
+                <span>Espesor de Lámina (\(\delta_{lam}\)):</span>
+                <span class="control-val" id="valDeltalam">0.45 mm</span>
+              </div>
+              <input type="range" id="rngDeltalam" min="0.30" max="3.49" step="0.01" value="0.45" oninput="actualizarConRAF()" onchange="actualizarAltaRes()">
+            </div>
+          </div>
+
+          <div class="sim-btn-group">
+            <button class="sim-btn sim-btn-secondary" onclick="restablecerTodo()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              Restablecer Base
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLUMNA DERECHA: GRÁFICA 1 + KPIS -->
+      <main>
+        <div class="sim-card">
+          <h2>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#fd5f00;"><path d="M2 12h20M12 2v20"/></svg>
+            Gráfica 1: Respuesta Térmica Comparativa (Configuración Actual vs Caso Base Calibrado)
+          </h2>
+
+          <div class="kpi-grid">
+            <div class="kpi-card green" id="cardTiempoActual">
+              <div class="kpi-label">Tiempo Simulación Actual</div>
+              <div class="kpi-number" id="kpiTiempoActual">19.07 h</div>
+              <div class="kpi-desc" id="kpiVariacion">Variación vs Base: 0.0%</div>
+            </div>
+            <div class="kpi-card orange">
+              <div class="kpi-label">Tiempo Caso Base Calibrado</div>
+              <div class="kpi-number" id="kpiTiempoBase">19.07 h</div>
+              <div class="kpi-desc" style="color:var(--text-muted);">Referencia (α=0.85, β=1.92)</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Coeficiente Convectivo \(h_c\)</div>
+              <div class="kpi-number" id="kpiHc">48.8 W/m²K</div>
+              <div class="kpi-desc" style="color:#0284c7;">Circuito cerrado H₂ (Q = 52,000 ft³/min)</div>
+            </div>
+            <div class="kpi-card purple">
+              <div class="kpi-label">Gradiente Térmico (\(\Delta T\))</div>
+              <div class="kpi-number" id="kpiGrad">211.5 °C<div style="font-size:0.84rem; font-weight:600; color:#64748b; margin-top:2px;">380.7 °F</div></div>
+              <div class="kpi-desc" id="kpiMaxSurf" style="color:#6d28d9;">T<sub>max</sub>: 846.7 °C (1,556 °F) (Seguro)</div>
+            </div>
+          </div>
+
+          <div class="hero-chart-container">
+            <canvas id="canvasSuper"></canvas>
+          </div>
+        </div>
+      </main>
+
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- FILA DE GRÁFICAS INDIVIDUALES (GRÁFICA 2 Y GRÁFICA 3) -->
+    <!-- ============================================================== -->
+    <div class="charts-row-bottom">
+      <div class="sim-card" style="margin:0;">
+        <h3 style="font-size:0.95rem; font-weight:700; color:#059669; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          Gráfica 2: Evolución Punto Frío — Configuración Actual
+        </h3>
+        <div class="chart-canvas-container">
+          <canvas id="canvasActual"></canvas>
+        </div>
+      </div>
+
+      <div class="sim-card" style="margin:0;">
+        <h3 style="font-size:0.95rem; font-weight:700; color:#fd5f00; margin-bottom:12px; display:flex; align-items:center; gap:8px;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Gráfica 3: Evolución Punto Frío — Caso Base Calibrado (\(\alpha=0.85, \beta=1.92\))
+        </h3>
+        <div class="chart-canvas-container">
+          <canvas id="canvasBase"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================================== -->
+    <!-- SECCIÓN 2: OPTIMIZACIÓN TECNO-ECONÓMICA DE OPERACIÓN (EDPF) -->
+    <!-- ============================================================== -->
+    <section id="sec-costos" class="sim-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:2px solid #f1f5f9; padding-bottom:10px; margin-bottom:16px;">
+        <h2 style="border:none; margin:0; padding:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#fd5f00;"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          Sección 2: Optimización Tecno-Económica de Operación (Función de Costos \(J\))
+        </h2>
+        <button class="sim-btn sim-btn-success" id="btnOptimizarHorno" onclick="ejecutarOptimizacionHorno()" style="padding:10px 20px; font-size:0.86rem;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          Optimizar Operación
+        </button>
+      </div>
+
+      <p style="font-size:0.83rem; color:var(--text-muted); margin-bottom:16px;">
+        Minimización del índice adimensional de costo operativo sobre los 3 parámetros de operación en el horno mediante porcentajes de participación normalizados automáticamente (\(w_1 + w_2 + w_3 = 100\%\)), manteniendo fijos el acero, geometría y órdenes fraccionarios:
+      </p>
+
+      <div class="opt-grid">
+        <!-- COLUMNA IZQUIERDA: PESOS, RESTRICCIONES Y RECETA ÓPTIMA SUGERIDA -->
+        <div class="opt-params-box">
+          <div style="font-size:0.82rem; font-weight:700; color:#fd5f00; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.03em;">
+            Porcentajes de Costo y Restricciones
+          </div>
+          <div id="avisoSumaPorcentajes" style="font-size:0.74rem; color:#065f46; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.28); border-radius:6px; padding:6px 9px; margin-bottom:10px; line-height:1.4;">
+            ℹ️ <strong>Porcentajes independientes:</strong> mueve cada barra libremente sin desplazar las demás; el modelo normaliza la proporción efectiva para que sumen <strong>100%</strong>.
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Porcentaje Térmico / Gas (\(w_1\)):</span>
+              <span class="control-val" id="valW1">50% (Efectivo: 50.0%)</span>
+            </div>
+            <input type="range" id="rngW1" min="0" max="100" step="1" value="50" oninput="actualizarSoloCostos()">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Porcentaje Turbina Ventilador \(Q^3\) (\(w_2\)):</span>
+              <span class="control-val" id="valW2">20% (Efectivo: 20.0%)</span>
+            </div>
+            <input type="range" id="rngW2" min="0" max="100" step="1" value="20" oninput="actualizarSoloCostos()">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Porcentaje Tiempo / Disponibilidad (\(w_3\)):</span>
+              <span class="control-val" id="valW3">30% (Efectivo: 30.0%)</span>
+            </div>
+            <input type="range" id="rngW3" min="0" max="100" step="1" value="30" oninput="actualizarSoloCostos()">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Límite Superficial Sticking (\(T_{max}\)):</span>
+              <span class="control-val" id="valTlimOpt" style="text-align:right;">888.0 °C<br><span style="font-size:0.78rem; color:#64748b;">1,630.4 °F</span></span>
+            </div>
+            <input type="range" id="rngTlimOpt" min="850.0" max="890.0" step="1.0" value="888.0" oninput="actualizarSoloCostos()">
+          </div>
+
+          <div class="control-group">
+            <div class="control-label">
+              <span>Gradiente Radial Admisible (\(\Delta T_{adm}\)):</span>
+              <span class="control-val" id="valDtAdmOpt" style="text-align:right;">215.0 °C<br><span style="font-size:0.78rem; color:#64748b;">419.0 °F</span></span>
+            </div>
+            <input type="range" id="rngDtAdmOpt" min="140.0" max="250.0" step="5.0" value="215.0" oninput="actualizarSoloCostos()">
+          </div>
+
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0;">
+            <div style="font-size:0.80rem; font-weight:700; color:#059669; margin-bottom:6px; text-transform:uppercase;">
+              Parámetros Óptimos Sugeridos
+            </div>
+            <table class="opt-rec-table">
+              <thead>
+                <tr>
+                  <th style="text-align:left;">Variable Horno</th>
+                  <th>Fijar</th>
+                  <th>Base</th>
+                  <th>Actual</th>
+                  <th style="color:#059669;">Óptimo</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="text-align:left; font-family:'Oxygen',sans-serif; color:#334155;">Rampa \(\dot{T}\) (°C/s)</td>
+                  <td><input type="checkbox" id="chkLockRampa" onchange="actualizarCandadosOpt()" title="Fijar Rampa al valor actual" style="cursor:pointer; accent-color:#fd5f00;"></td>
+                  <td style="color:#64748b;">0.0136</td>
+                  <td id="optCurrRampa">0.0136</td>
+                  <td id="optBestRampa" style="color:#059669; font-weight:700;">—</td>
+                </tr>
+                <tr>
+                  <td style="text-align:left; font-family:'Oxygen',sans-serif; color:#334155;">Presión \(P_{H_2}\) (bar)</td>
+                  <td><input type="checkbox" id="chkLockPresion" onchange="actualizarCandadosOpt()" title="Fijar Presión al valor actual" style="cursor:pointer; accent-color:#fd5f00;"></td>
+                  <td style="color:#64748b;">3.50</td>
+                  <td id="optCurrPresion">3.50</td>
+                  <td id="optBestPresion" style="color:#059669; font-weight:700;">—</td>
+                </tr>
+                <tr>
+                  <td style="text-align:left; font-family:'Oxygen',sans-serif; color:#334155;">Caudal \(Q\) (ft³/min)</td>
+                  <td><input type="checkbox" id="chkLockCaudal" onchange="actualizarCandadosOpt()" title="Fijar Caudal al valor actual" style="cursor:pointer; accent-color:#fd5f00;"></td>
+                  <td style="color:#64748b;">52,000</td>
+                  <td id="optCurrCaudal">52,000</td>
+                  <td id="optBestCaudal" style="color:#059669; font-weight:700;">—</td>
+                </tr>
+              </tbody>
+            </table>
+            <div id="optStatusMsg" style="font-size:0.75rem; color:#475569; line-height:1.4;">
+              Presiona <strong>Optimizar Operación</strong> para calcular y aplicar automáticamente la receta mínima en costo.
+            </div>
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: KPIs ECONÓMICOS + GRÁFICA DE SENSIBILIDAD DE COSTOS -->
+        <div class="opt-right-col">
+          <div class="kpi-grid">
+            <div class="kpi-card green">
+              <div class="kpi-label">Índice Costo Actual (\(J\))</div>
+              <div class="kpi-number" id="kpiCostoActual">1.000</div>
+              <div class="kpi-desc" id="kpiAhorroActual">Referencia Caso Base = 1.000</div>
+            </div>
+            <div class="kpi-card cyan">
+              <div class="kpi-label">Óptimo Sugerido (\(J^{*}\))</div>
+              <div class="kpi-number" id="kpiCostoOptimo">—</div>
+              <div class="kpi-desc" id="kpiAhorroOptimo" style="color:#0284c7;">Pendiente de optimizar</div>
+            </div>
+            <div class="kpi-card orange">
+              <div class="kpi-label">Consumo Turbina Relativo</div>
+              <div class="kpi-number" id="kpiTurbinaRel">1.00×</div>
+              <div class="kpi-desc" style="color:var(--text-muted);">Escala \(\propto P_{H_2} \cdot Q^3 \cdot t_{ciclo}\)</div>
+            </div>
+            <div class="kpi-card purple">
+              <div class="kpi-label">Estado Restricciones</div>
+              <div class="kpi-number" id="kpiRestriccionEstado" style="font-size:1.15rem;">Factible</div>
+              <div class="kpi-desc" id="kpiRestriccionDesc" style="color:#6d28d9;">\(T_{max} \le 888^\circ\text{C}\) y \(\Delta T \le \Delta T_{\text{adm}}\)</div>
+            </div>
+          </div>
+
+          <div class="opt-chart-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+              <h3 style="font-size:1rem; font-weight:700; color:#fd5f00; margin:0;">
+                Curva de Crecimiento de la Función de Costos \(J\)
+              </h3>
+              <div class="time-selector">
+                <button class="time-btn active" id="btnCostVar_caudal" onclick="cambiarVariableCosto(event, 'caudal')">vs. Caudal \(Q\) (ft³/min)</button>
+                <button class="time-btn" id="btnCostVar_presion" onclick="cambiarVariableCosto(event, 'presion')">vs. Presión \(P_{H_2}\) (bar)</button>
+                <button class="time-btn" id="btnCostVar_rampa" onclick="cambiarVariableCosto(event, 'rampa')">vs. Rampa \(\dot{T}\) (°C/s)</button>
+              </div>
+            </div>
+            <div class="opt-chart-wrap">
+              <canvas id="canvasCostos"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- SECCIÓN 3: ANÁLISIS DE SENSIBILIDAD Y PONDERACIÓN DE PESOS (EDPF) -->
+    <!-- ============================================================== -->
+    <section id="sec-parametros" class="sim-card">
+      <h2 style="justify-content:center; text-align:center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Sección 3: Análisis de Sensibilidad Global de la EDPF (Ponderación y Criticidad de Variables)
+      </h2>
+      <p style="font-size:0.83rem; color:var(--text-muted); text-align:center; max-width:980px; margin:0 auto 16px auto;">
+        Evaluación cuantitativa mediante perturbación simétrica en variables codificadas \(x_i \in [-1, +1]\) directamente sobre el motor <strong>EDPF 2D</strong>. La ponderación \(W_i (\%)\) mide la fracción de varianza del tiempo de recocido explicada por cada parámetro, permitiendo comparar magnitudes adimensionales (\(\alpha, \beta\)) frente a propiedades físicas con unidades (\(k_{r0}, R_{ext}, \dot{T}\)):
+      </p>
+      <div class="table-centered-wrap">
+        <table class="param-table">
+          <thead>
+            <tr>
+              <th>Parámetro Físico</th>
+              <th>Ponderación / Peso (\(W_i\))</th>
+              <th>Valor Actual</th>
+              <th>Rango Evaluado \([X_{\min}, X_{\max}]\)</th>
+              <th>Elasticidad Local (\(\varepsilon_i\))</th>
+              <th>Variación \(\Delta t\) en Rango</th>
+              <th>Fundamento Físico en la EDPF</th>
+            </tr>
+          </thead>
+          <tbody id="tablaBodyParametros"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- SECCIÓN 4: DIAGRAMA DE FASES HIERRO-CARBONO (AMPLIADO Y LEGIBLE) -->
+    <!-- ============================================================== -->
+    <section id="sec-fases" class="sim-card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; border-bottom:1px solid rgba(255,255,255,0.07); padding-bottom:10px; margin-bottom:16px;">
+        <h2 style="border:none; margin:0; padding:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+          Sección 4: Diagrama de Fases Fe–C y Trayectoria Microestructural
+        </h2>
+        <div style="display:flex; gap:8px;">
+          <button class="time-btn active" id="btnZoomBajoC" onclick="cambiarVistaFases('zoom')">🔍 Zoom Aceros Bajo C (0.00%–0.35% C)</button>
+          <button class="time-btn" id="btnZoomCompletoC" onclick="cambiarVistaFases('full')">📐 Vista Completa (0.00%–1.00% C)</button>
+        </div>
+      </div>
+
+      <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:14px;">
+        Diagrama de equilibrio Hierro–Carbono con superposición de la ventana térmica para <strong id="lblCarbonoFases" style="color:#fd5f00;">0.06% C — SAE 1006</strong>. Compara la Simulación Actual frente al Caso Base Calibrado respecto a las líneas críticas \(A_1\) (727 °C), \(A_3\) y el límite metalúrgico de <em>sticking</em> (890 °C):
+      </p>
+
+      <div class="fases-layout-grid">
+        <div class="fases-canvas-box">
+          <canvas id="canvasFases" width="1120" height="600" style="width:100%; height:auto; display:block; margin:0 auto;"></canvas>
+          <div class="fases-legend-bar" id="fasesResumenTrayectoria"></div>
+        </div>
+
+        <div class="fases-hud-panel" id="hudFasesLateral">
+          <!-- Rellenado dinámicamente en JS para máxima claridad y legibilidad -->
+        </div>
+      </div>
+
+      <!-- Sub-bloque integrado en Sección 4: Cinética de Recristalización JMAK X(t) -->
+      <div style="margin-top:24px; padding-top:20px; border-top:1px solid #e2e8f0;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom:12px;">
+          <div>
+            <h3 style="font-size:1.08rem; font-weight:800; color:#0f172a; margin:0 0 6px 0;">
+              Evolución de la Fracción Recristalizada \(X(t)\) (Cinética JMAK No Isotérmica)
+            </h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin:0; max-width:980px; line-height:1.5;">
+              La función \(X(t) \in [0, 1]\) representa la <strong>fracción volumétrica de ferrita recristalizada</strong> en el punto frío del rollo (\(T_{\text{mín}}(\tau)\)) durante el recocido: cuantifica el progreso microestructural desde el estado deformado por laminación en frío (\(X = 0\)) hasta la formación completa de granos nuevos libres de tensiones (\(X \to 1\)). El factor pre-exponencial \(k_0(T_{\text{umbral}})\) depende de la temperatura umbral seleccionada, desplazando la curva cinética de forma consecuente al ajustar \(T_{\text{umbral}}\).
+            </p>
+          </div>
+        </div>
+
+        <div class="fases-legend-bar" style="justify-content:flex-start; margin-top:0; margin-bottom:14px;">
+          <span class="legend-pill">X(t<sub>final</sub>) Actual: <strong id="jmakXFinal" style="color:#10b981; font-family:'JetBrains Mono',monospace;">—</strong></span>
+          <span class="legend-pill">X(t<sub>final</sub>) Caso Base: <strong id="jmakXBase" style="color:#f59e0b; font-family:'JetBrains Mono',monospace;">—</strong></span>
+          <span class="legend-pill">t<sub>50%</sub> (Actual): <strong id="jmakT50" style="color:#0f172a; font-family:'JetBrains Mono',monospace;">—</strong></span>
+          <span class="legend-pill">t<sub>95%</sub> (Actual): <strong id="jmakT95" style="color:#0f172a; font-family:'JetBrains Mono',monospace;">—</strong></span>
+          <span class="legend-pill">k<sub>0</sub>(T<sub>umbral</sub>): <strong id="jmakK0" style="color:#284b9e; font-family:'JetBrains Mono',monospace;">—</strong></span>
+        </div>
+
+        <div class="fases-canvas-box">
+          <div class="chart-canvas-container" style="height:310px;">
+            <canvas id="canvasRecristalizacion"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- SECCIÓN 5: CUANTIFICACIÓN DEL ERROR Y VERIFICACIÓN DEL MODELO -->
+    <!-- ============================================================== -->
+    <section id="sec-error" class="sim-card">
+      <h2 style="justify-content:center; text-align:center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Sección 5: Cuantificación del Error Numérico, Conservación y Brecha Fraccional
+      </h2>
+      <p style="font-size:0.83rem; color:var(--text-muted); text-align:center; max-width:980px; margin:0 auto 14px auto;">
+        Indicadores formales de verificación numérica interna del solucionador en diferencias finitas fraccionarias (discretización espacial/temporal y balance integral de energía) junto con la desviación respecto al modelo clásico de Fourier (\(\alpha = 1.0, \beta = 2.0\)) y referencia externa:
+      </p>
+
+      <div class="error-grid">
+        <div class="error-box" style="border-left: 4px solid #38bdf8;">
+          <h4>
+            <span>1. Error de Discretización (GCI Richardson)</span>
+            <span style="font-size:0.72rem; color:#38bdf8;">Malla 25×25 vs 13×13</span>
+          </h4>
+          <div class="error-val-big" id="errGCI">±0.70 %</div>
+          <div class="error-sub" id="errGCIDesc">
+            Cota de error espacial/temporal estimada por extrapolación de Richardson entre malla fina y gruesa.
+          </div>
+        </div>
+
+        <div class="error-box" style="border-left: 4px solid #10b981;">
+          <h4>
+            <span>2. Error de Balance Global de Energía</span>
+            <span style="font-size:0.72rem; color:#10b981;">Conservación Térmica</span>
+          </h4>
+          <div class="error-val-big" id="errBalance">0.64 %</div>
+          <div class="error-sub" id="errBalanceDesc">
+            Discrepancia entre el flujo convectivo/radiativo acumulado en las 4 fronteras y la entalpía absorbida por el acero.
+          </div>
+        </div>
+
+        <div class="error-box" style="border-left: 4px solid #8b5cf6;">
+          <h4>
+            <span>3. Brecha vs. Modelo Clásico de Fourier</span>
+            <span style="font-size:0.72rem; color:#c084fc;">α = 1.00, β = 2.00</span>
+          </h4>
+          <div class="error-val-big" id="errFourier">13.4 %</div>
+          <div class="error-sub" id="errFourierDesc">
+            Fourier clásico (\(f_c=100\%\)) predice ~16.52 h frente a ~19.07 h del modelo fraccional (\(f_c=1.40\%\)) al omitir la memoria térmica de Caputo y la resistencia interlaminar de Riesz.
+          </div>
+        </div>
+
+        <div class="error-box" style="border-left: 4px solid #f59e0b;">
+          <h4>
+            <span>4. Error vs. Tiempo Referencia (h)</span>
+            <input type="number" id="inpTiempoRef" class="ref-input" value="19.07" step="0.1" min="1" max="100" oninput="actualizarCalculoErrorExterno()">
+          </h4>
+          <div class="error-val-big" id="errExterno">0.00 %</div>
+          <div class="error-sub" id="errExternoDesc">
+            Error relativo \(|t_{\text{sim}} - t_{\text{ref}}| / t_{\text{ref}}\) frente a dato experimental de planta o benchmark de literatura.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- SECCIÓN 6: CALOR 2D EN EL RODILLO (CIRCUITO ASIMÉTRICO DE H₂) -->
+    <!-- ============================================================== -->
+    <section id="sec-calor" class="sim-card">
+      <h2 style="justify-content:center; text-align:center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+        Sección 6: Distribución de Calor 2D en el Rodillo — Flujo Asimétrico de H₂
+      </h2>
+      <div class="recocido-results-wrap">
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:10px;">
+          Campos térmicos \(T(r, z)\) acoplados al circuito cerrado de hidrógeno: el gas asciende caliente por el canal anular exterior (\(r = R_{ext}\), con radiación de campana), gira en el domo superior (\(z = H_c\)) y desciende enfriándose por el ojo interior del mandril (\(r = R_{int}\)), desplazando el <strong>punto frío</strong> hacia la izquierda (cerca del núcleo interior y lejos de la pared caliente derecha):
+        </p>
+
+        <div class="recocido-controls-bar">
+          <div class="time-selector">
+            <button class="time-btn" id="btnSnap_5" onclick="seleccionarHoraSnap(event, '5.0')">t = 5.0 h</button>
+            <button class="time-btn" id="btnSnap_10" onclick="seleccionarHoraSnap(event, '10.0')">t = 10.0 h</button>
+            <button class="time-btn" id="btnSnap_15" onclick="seleccionarHoraSnap(event, '15.0')">t = 15.0 h</button>
+            <button class="time-btn active" id="btnSnap_final" onclick="seleccionarHoraSnap(event, 'final')">t = Final Simulación</button>
+            <button class="palette-btn" id="btnTogglePaleta" onclick="togglePaleta(event)" style="margin-left:8px;">🎨 Paleta: Jet (Azul-Verde-Amarillo-Rojo)</button>
+          </div>
+        </div>
+
+        <div class="recocido-grid">
+          <!-- Corte Axial -->
+          <div class="recocido-card">
+            <h4 style="font-size:0.92rem; color:#fd5f00; margin-bottom:4px;">1. Corte Axial Asimétrico: Radio \(r\) vs Altura \(z\)</h4>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;" id="lblAxial">Distribución térmica 2D con circuito ascendente exterior y retorno interior de H₂</p>
+            <canvas id="canvasAxial" width="520" height="400" class="heatmap-canvas" style="max-width:100%; height:auto; display:block; margin:0 auto;"></canvas>
+          </div>
+
+          <!-- Corte Radial Polar -->
+          <div class="recocido-card">
+            <h4 style="font-size:0.92rem; color:#fd5f00; margin-bottom:4px;">2. Corte Radial Polar: Planta en \(z = H_c / 2\)</h4>
+            <p style="font-size:0.75rem; color:var(--text-muted); margin-bottom:6px;" id="lblPolar">Proyección circular en el plano medio \(z = H_c/2\) entre \(R_{int}\) y \(R_{ext}\)</p>
+            <canvas id="canvasPolar" width="460" height="400" class="heatmap-canvas" style="max-width:100%; height:auto; display:block; margin:0 auto;"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- SECCIÓN 7: DESCARGAR EXCEL -->
+    <!-- ============================================================== -->
+    <section id="sec-excel" class="sim-card" style="text-align:center;">
+      <h2 style="justify-content:center; text-align:center;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+        Sección 7: Exportación de Datos del Proceso y Sensibilidad a Excel (.xlsx)
+      </h2>
+      <div style="max-width:740px; margin:0 auto;">
+        <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:18px;">
+          Descarga el reporte técnico completo con las curvas térmicas, el ranking de sensibilidad y ponderación de variables (\(W_i\%\)) y las métricas de verificación numérica del modelo:
+        </p>
+        <button class="sim-btn sim-btn-success" onclick="exportarExcel()" style="padding:12px 24px; font-size:0.9rem;">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Descargar Archivo Excel (.xlsx)
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================== -->
+    <!-- SECCIÓN 8: ECUACIONES EXACTAS (COLAPSABLE POR DEFECTO)        -->
+    <!-- ============================================================== -->
+    <section id="sec-ecuaciones" class="sim-card">
+      <div class="eq-toggle-header">
+        <h2 style="border:none; margin:0; padding:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:#233975;"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          Sección 8: Formulación Matemática Completa (EDPF 2D)
+        </h2>
+        <button type="button" id="btnToggleEcuaciones" class="sim-btn sim-btn-secondary" onclick="toggleEcuaciones()" aria-expanded="false" aria-controls="contenedorEcuaciones">
+          Mostrar ecuaciones exactas
+        </button>
+      </div>
+
+      <div id="contenedorEcuaciones" class="math-centered-container collapsed">
+        <!-- 1. EDPF CONTINUA COMPLETA -->
+        <div class="math-card">
+          <h4>1. Ecuación Diferencial Parcial Fraccional (EDPF) 2D Gobernante en el Dominio \((r, z) \in (R_{int}, R_{ext}) \times (0, H_c)\)</h4>
+          <p class="math-note">
+            Modelo continuo de transferencia de calor no local con <strong>memoria térmica temporal de Caputo</strong> de orden \(\alpha \in [0.65, 1.0]\) y <strong>difusión espacial fraccional radial</strong> de orden \(\beta \in (1.50, 2.00]\) a través de las interfaces acero–hidrógeno entre espiras, acoplado a conducción axial clásica de Fourier:
+          </p>
+          <div class="eq-centered eq-governing">
+            $$\begin{aligned}
+            \tau_{char}^{1-\alpha} \, C_v(T) \, {}^{\mathrm{C}}\!D_t^{\alpha} T(r, z, t) &= \frac{1}{\delta_{lam}^{\beta - 2}} \frac{1}{r}\frac{\partial^{\beta/2}}{\partial r^{\beta/2}}\left( r \, k_r(T, r) \frac{\partial^{\beta/2} T(r, z, t)}{\partial r^{\beta/2}} \right) + \frac{\partial}{\partial z} \left( k_{z0} \frac{\partial T(r, z, t)}{\partial z} \right) \\[4pt]
+            T(r, z, 0) &= T_0 = 25\,\text{°C}
+            \end{aligned}$$
+          </div>
+          <p class="math-note">
+            Donde \(L_0 = R_{ext} - R_{int}\) es el espesor radial de la bobina, \(\delta_{lam}\) es el espesor (paso) interlaminar que escala el operador radial, \(\tau_{char} = 6\,(\delta_{lam}/1{,}2\,\text{mm})^2\) es el tiempo característico de relajación térmica y la derivada fraccional temporal de Caputo se define por:
+          </p>
+          <div class="eq-centered">
+            $${}^{\mathrm{C}}\!D_t^{\alpha} T(r, z, t) = \frac{1}{\Gamma(1 - \alpha)} \int_0^t (t - \tau)^{-\alpha} \frac{\partial T(r, z, \tau)}{\partial \tau} \, d\tau \qquad (0 \lt \alpha \le 1)$$
+          </div>
+        </div>
+
+        <!-- 1B. RELACIÓN CONSTITUTIVA DE ÓRDENES FRACCIONARIOS ALPHA Y BETA -->
+        <div class="math-card">
+          <h4>1b. Relación Constitutiva Microestructural para los Órdenes Fraccionarios \(\alpha\) y \(\beta\)</h4>
+          <p class="math-note">
+            Los órdenes efectivos de memoria temporal (\(\alpha\)) y no-localidad radial (\(\beta\)) se determinan a partir de la fracción de contacto metal–metal (\(f_c\)), el contraste térmico entre el acero (\(k_{\text{acero}} = k_{z0}\)) y el hidrógeno (\(k_{\text{H}_2}\)), y el número de espiras \(N_{\text{esp}} = L_0 / \delta_{\text{lam}}\):
+          </p>
+          <div class="eq-centered">
+            $$\begin{aligned}
+            k_{\text{H}_2}(T_{\text{ref}}) &= 0.181 \left( \frac{T_{\text{ref}} + 273.15}{298.15} \right)^{0.78}, \qquad T_{\text{ref}} = \frac{25 + T_{\text{umbral}}}{2} \\[4pt]
+            \xi_{\text{geo}} &= \frac{k_{z0}}{f_c \, k_{z0} + (1 - f_c) \, k_{\text{H}_2}(T_{\text{ref}})}, \qquad N_{\text{esp}} = \frac{R_{\text{ext}} - R_{\text{int}}}{\delta_{\text{lam}}} \\[6pt]
+            \beta &= \operatorname{clip}\!\left( 2 - \frac{\ln\!\left(1 + \xi_{\text{geo}}\,\dfrac{\delta_{\text{gas}}}{\delta_{\text{lam}}}\right)}{\ln(N_{\text{esp}})}, \; 1.50, \; 2.00 \right), \qquad \frac{\delta_{\text{gas}}}{\delta_{\text{lam}}} = 0.015 \\[6pt]
+            \alpha &= \operatorname{clip}\!\left( 1 - \frac{\ln(\xi_c)}{\ln\!\left(N_{\text{esp}}^2 / \xi_c\right)}, \; 0.65, \; 1.00 \right), \qquad \xi_c = 1 + 0.12(\xi_{\text{geo}} - 1)
+            \end{aligned}$$
+          </div>
+          <p class="math-note">
+            Cuando \(f_c \to 1\) (contacto sólido continuo sin gas interlaminar), \(\xi_{\text{geo}} \to 1\) y \(\xi_c \to 1\), recuperando automáticamente el régimen clásico de Fourier (\(\alpha = 1.00\), \(\beta = 2.00\)).
+          </p>
+        </div>
+
+        <!-- 2. DISCRETIZACIÓN NUMÉRICA -->
+        <div class="math-card">
+          <h4>2. Esquema Numérico en Diferencias Finitas Fraccionarias del Nudo Interno \((i, j)\) (\(1.50 \lt \beta \le 2.00\))</h4>
+          <div class="eq-centered">
+            $$T_{i, j}^{n+1} = T_{i, j}^n + \frac{\Delta t}{\tau_{char}^{1-\alpha}\Gamma(\alpha+1) C_v(T_{i, j}^n)} \left[ \frac{k_r(T_{i, j}^n, r_i)}{\delta_{lam}^{\beta - 2} \, \Delta r^\beta} \left( \frac{r_{i+1/2}}{r_i}\bigl(T_{i+1, j}^n - T_{i, j}^n\bigr) - \frac{r_{i-1/2}}{r_i}\bigl(T_{i, j}^n - T_{i-1, j}^n\bigr) \right) + k_{z0} \frac{T_{i, j+1}^n - 2T_{i, j}^n + T_{i, j-1}^n}{\Delta z^2} \right]$$
+          </div>
+          <p class="math-note">
+            con \(r_i = R_{int} + i\,\Delta r\) y radios de cara \(r_{i\pm 1/2} = r_i \pm \tfrac{1}{2}\Delta r\) (difusión cilíndrica conservativa).
+          </p>
+        </div>
+
+        <!-- 3. PROPIEDADES TERMOFÍSICAS NO LINEALES -->
+        <div class="math-card">
+          <h4>3. Capacidad Calorífica Volumétrica \(C_v(T)\) con Entalpía de Transformación y Conductividad Radial \(k_r(T, r)\)</h4>
+          <div class="eq-centered">
+            $$\begin{aligned}
+            C_v(T) &= \rho_0 \left[ (1 - w(T)) (450 + 0.28T) + 650\,w(T) + \frac{\Delta H_{trans}}{\sigma_{trans} \sqrt{2\pi}} \exp\left( -\frac{(T - T_{trans})^2}{2\sigma_{trans}^2} \right) \right] \\[4pt]
+            w(T) &= \frac{1}{2}\left[1 + \tanh\left(\frac{T - T_{trans}}{\delta_{trans}}\right)\right]
+            \end{aligned}$$
+          </div>
+          <div class="eq-centered">
+            $$k_r(T, r) = k_{r0}\left[ 1 + \gamma(T - 25)\left(1 - 0.2\frac{r - R_{int}}{L_0}\right) \right] + k_{gas}(T) + k_{rad}(T)$$
+          </div>
+          <div class="eq-centered">
+            $$\begin{aligned}
+            k_{gas}(T) &= \frac{0.181 \left(\frac{T+273.15}{298.15}\right)^{0.78}}{1.5 \times 10^{-5}} \times 0.4 \times 10^{-4} \\[4pt]
+            k_{rad}(T) &= 4 (5.67 \times 10^{-8}) (0.8) (1.5 \times 10^{-5}) (T+273.15)^3 \times 10^{-4}
+            \end{aligned}$$
+          </div>
+        </div>
+
+        <!-- 4. CONDICIONES DE FRONTERA ASIMÉTRICAS DE ROBIN -->
+        <div class="math-card">
+          <h4>4. Condiciones de Frontera Asimétricas de Robin (Circuito Cerrado de \(\text{H}_2\) y Radiación de Campana)</h4>
+          <p class="math-note">
+            El gas hidrógeno asciende caliente por el canal anular exterior (\(r = R_{ext}\), \(z: 0 \to H_c\)) recibiendo convección forzada y radiación directa de la campana interior, gira en el domo superior (\(z = H_c\)) y retorna descendiendo por el ojo del mandril (\(r = R_{int}\), \(z: H_c \to 0\)) a menor temperatura y sin radiación de campana:
+          </p>
+          <div class="eq-centered">
+            $$\text{Canal Exterior } (r = R_{ext}): \quad \left. k_r \frac{\partial T}{\partial r} \right|_{r=R_{ext}} = h_{tot,ext} \bigl(T_{gas,ext}(z,t) - T(R_{ext}, z, t)\bigr), \qquad h_{tot,ext} = h_c + 4\epsilon\sigma T_m^3$$
+          </div>
+          <div class="eq-centered">
+            $$\text{Mandril Interior } (r = R_{int}): \quad \left. k_r \frac{\partial T}{\partial r} \right|_{r=R_{int}} = h_{c,int} \bigl(T(R_{int}, z, t) - T_{gas,int}(z,t)\bigr), \qquad h_{c,int} = 0.22\,h_c$$
+          </div>
+          <div class="eq-centered">
+            $$\begin{aligned}
+            \text{Tapa Superior } (z = H_c): \quad \left. k_{z0} \frac{\partial T}{\partial z} \right|_{z=H_c} &= h_{tot,top} \bigl(T_{gas,top}(r,t) - T(r, H_c, t)\bigr) \\[4pt]
+            \text{Base Difusora } (z = 0): \quad \left. k_{z0} \frac{\partial T}{\partial z} \right|_{z=0} &= h_{c,bot} \bigl(T(r, 0, t) - T_{gas,bot}(r,t)\bigr)
+            \end{aligned}$$
+          </div>
+        </div>
+
+        <!-- 5. HIDRODINÁMICA Y ANÁLISIS DE SENSIBILIDAD -->
+        <div class="math-card">
+          <h4>5. Hidrodinámica del Baño de Hidrógeno y Ponderación de Sensibilidad (\(W_i\))</h4>
+          <div class="eq-centered">
+            $$\begin{aligned}
+            \rho_{H_2} &= \frac{P_{H_2} \times 10^5 \times 2.016 \times 10^{-3}}{8.314 (T + 273.15)}, \qquad \mu_{H_2} = 9.0 \times 10^{-6}\left(\frac{T+273.15}{273.15}\right)^{0.7} \\[4pt]
+            \mathrm{Re} &= \frac{\rho_{H_2} v_{H_2} D_{hid}}{\mu_{H_2}}, \qquad h_c = \frac{0.023 \cdot \mathrm{Re}^{0.8} \cdot 0.7^{0.4} \cdot k_{H_2}}{D_{hid}}
+            \end{aligned}$$
+          </div>
+          <div class="eq-centered">
+            $$x_i = \frac{X_i - X_{\text{centro}}}{(X_{\max} - X_{\min})/2} \in [-1, +1], \qquad \Delta t_i = \frac{|t(x_i=+1) - t(x_i=-1)|}{2}, \qquad W_i (\%) = \frac{\Delta t_i^2}{\sum_{j=1}^{N} \Delta t_j^2} \times 100\%$$
+          </div>
+        </div>
+
+        <!-- 6. FUNCIÓN OBJETIVO DE OPTIMIZACIÓN TECNO-ECONÓMICA -->
+        <div class="math-card">
+          <h4>6. Función Objetivo de Optimización Tecno-Económica (\(J_{\text{norm}}\))</h4>
+          <p class="math-note">
+            Índice adimensional normalizado respecto al caso base de referencia \((\Delta U_0, P_0, v_0, t_0)\) con porcentajes normalizados \(\sum_{k=1}^3 w_k = 1\) (\(100\%\)) y penalizaciones cuadráticas exteriores por restricciones metalúrgicas y térmicas:
+          </p>
+          <div class="eq-centered">
+            $$J_{\text{norm}}(\dot{T}, P_{H_2}, v_{H_2}) = w_1 \frac{\Delta U}{\Delta U_0} + w_2 \frac{P_{H_2}}{P_0}\left(\frac{v_{H_2}}{v_0}\right)^3 \frac{t_{\text{ciclo}}}{t_0} + w_3 \frac{t_{\text{ciclo}}}{t_0} + P_{\text{calidad}}$$
+          </div>
+          <div class="eq-centered">
+            $$P_{\text{calidad}} = 0.025\,\max\!\left(0,\, T_{\text{sup,máx}} - T_{\text{lim}}\right)^2 + 0.0015\,\max\!\left(0,\, \Delta T_{\text{final}} - \Delta T_{\text{adm}}\right)^2$$
+          </div>
+          <p class="math-note">
+            Donde \(w_1\) pondera el consumo energético térmico (\(\Delta U\)), \(w_2\) la potencia mecánica de recirculación del ventilador (\(\propto P_{H_2} v_{H_2}^3 t_{\text{ciclo}}\)), \(w_3\) el costo de ocupación del horno (\(t_{\text{ciclo}}\)) y \(P_{\text{calidad}}\) garantiza \(T_{\text{sup,máx}} \le T_{\text{lim}}\) (anti-<em>sticking</em>) y \(\Delta T_{\text{final}} \le \Delta T_{\text{adm}}\).
+          </p>
+        </div>
+
+        <!-- 7. CINÉTICA DE RECRISTALIZACIÓN NO ISOTÉRMICA (JMAK) -->
+        <div class="math-card">
+          <h4>7. Cinética de Recristalización No Isotérmica — Fracción Recristalizada \(X(t)\) (Modelo JMAK)</h4>
+          <p class="math-note">
+            La fracción volumétrica recristalizada en el punto frío de la bobina (\(T_{\text{mín}}\)) se modela mediante la ecuación integral de Johnson–Mehl–Avrami–Kolmogorov (JMAK) no isotérmica:
+          </p>
+          <div class="eq-centered">
+            $$X(t) = 1 - \exp\!\left( -\left[ k_0 \int_0^t \exp\!\left(-\frac{Q_{\text{act}}}{R\,T_{\text{mín}}(\tau)}\right) d\tau \right]^{n_A} \right)$$
+          </div>
+          <p class="math-note">
+            Evaluada con el tiempo \(t\) en horas (\(\tau\) en segundos, límite \(3600\,t\)), \(T_{\text{mín}}(\tau)\) en °C, razón de activación \(Q_{\text{act}}/R = 28{,}867\,\text{K}\), exponente de Avrami \(n_A = 1.5\) y factor pre-exponencial \(k_0(T_{\text{umbral}})\) acoplado a la temperatura umbral de recocido:
+          </p>
+          <div class="eq-centered">
+            $$\begin{aligned}
+            X(t) &= 1 - \exp\!\left( -\left[ k_0(T_{\text{umbral}}) \int_{0}^{3600\,t} \exp\!\left( -\frac{28{,}867}{T_{\text{mín}}(\tau) + 273.15} \right) d\tau \right]^{1.5} \right) \\[6pt]
+            k_0(T_{\text{umbral}}) &= 3.2 \times 10^{11} \exp\!\left[ 28{,}867 \left( \frac{1}{T_{\text{umbral}} + 273.15} - \frac{1}{635 + 273.15} \right) \right]\;\text{s}^{-1}
+            \end{aligned}$$
+          </div>
+          <p class="math-note">
+            Donde \(Q_{\text{act}}\) es la energía de activación aparente de recristalización, \(R\) la constante universal de los gases y \(k_0(T_{\text{umbral}}) = 3.2 \times 10^{11}\,\text{s}^{-1}\) en el umbral nominal \(T_{\text{umbral}} = 635\,\text{°C}\).
+          </p>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+
+        </div>
+      </div>
+    </section>
+    <!-- END simulador -->
+
+    <section class="section bg-primary">
+      <div class="container">
+        <div class="row align-items-center">
+          <div class="col-lg-8">
+            <h2 class="text-white mb-0">Llévate los resultados</h2>
+            <p class="text-white lead">Exporta el reporte de KPIs, la sensibilidad y las curvas temporales a un archivo de Excel (.xlsx).</p>
+          </div>
+          <div class="col-lg-4 text-lg-right">
+            <a href="#sec-excel" class="btn btn-outline-white px-4 py-3">Ir a la exportación</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="site-footer" role="contentinfo">
+      <div class="container">
+        <div class="row mb-5">
+          <div class="col-md-5 mb-5">
+            <h3>Acerca del simulador</h3>
+            <p class="mb-5">Simulador interactivo de recocido industrial basado en un modelo térmico EDPF 2D, con análisis de sensibilidad, optimización de costos y verificación numérica.</p>
+          </div>
+          <div class="col-md-4 mb-5 pl-md-5">
+            <h3>Contacto</h3>
+            <ul class="list-unstyled footer-link">
+              <!-- EDITAR: poner aquí los datos reales de contacto -->
+              <li class="d-block"><span class="d-block">Correo:</span><span>correo@ejemplo.com</span></li>
+            </ul>
+          </div>
+          <div class="col-md-3 mb-5">
+            <h3>Enlaces</h3>
+            <ul class="list-unstyled footer-link">
+              <li><a href="#inicio">Inicio</a></li>
+              <li><a href="#simulador">Simulador</a></li>
+              <li><a href="#sec-ecuaciones">Ecuaciones</a></li>
+              <li><a href="#sec-excel">Exportar a Excel</a></li>
+            </ul>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-12 text-md-center text-left">
+             <p class="copyright">
+            <!-- Link back to Colorlib can't be removed. Template is licensed under CC BY 3.0. -->
+            Copyright &copy;<script>document.write(new Date().getFullYear());</script> All rights reserved | This template is made with <i class="fa fa-heart text-danger" aria-hidden="true"></i> by <a href="https://colorlib.com" target="_blank" >Colorlib</a>
+            <!-- Link back to Colorlib can't be removed. Template is licensed under CC BY 3.0. -->
+            </p>
+          </div>
+        </div>
+      </div>
+    </footer>
+    <!-- END footer -->
+
+    <!-- loader -->
+    <div id="loader" class="show fullscreen"><svg class="circular" width="48px" height="48px"><circle class="path-bg" cx="24" cy="24" r="22" fill="none" stroke-width="4" stroke="#eeeeee"/><circle class="path" cx="24" cy="24" r="22" fill="none" stroke-width="4" stroke-miterlimit="10" stroke="#f4b214"/></svg></div>
+
+    <script src="js/jquery-3.2.1.min.js"></script>
+    <script src="js/popper.min.js"></script>
+    <script src="js/bootstrap.min.js"></script>
+    <script src="js/owl.carousel.min.js"></script>
+    <script src="js/jquery.waypoints.min.js"></script>
+    <script src="js/jquery.fancybox.min.js"></script>
+    <script src="js/main.js"></script>
+
+    <!-- Lógica del simulador (debe ir después de las librerías) -->
+    <script src="js/simulador.js"></script>
+
+  </body>
+</html>

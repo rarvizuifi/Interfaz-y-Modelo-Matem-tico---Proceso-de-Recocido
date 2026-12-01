@@ -56,9 +56,9 @@ const BASE_PARAMS = {
 
 const BOUNDS = {
   tumbral:  [600.0, 720.0],
-  rampa:    [0.008, 0.14],
-  presion:  [2.0, 5.5],
-  caudal:   [25000, 90000],
+  rampa:    [0.0136, 0.0350],
+  presion:  [2.5, 4.0],
+  caudal:   [25000, 60000],
   fc:       [0.0, 100.0],
   kgas0:    [0.026, 0.181],
   kr0:      [10.0, 20.0],
@@ -705,6 +705,7 @@ function initChartCostos() {
       }
     }
   });
+  window.chartCostos = chartCostos;
 }
 
 function cambiarVariableCosto(ev, variable) {
@@ -718,8 +719,11 @@ function cambiarVariableCosto(ev, variable) {
 
 function actualizarSoloCostos() {
   ultimoOptimoEncontrado = null;
+  window.ultimoOptimoEncontrado = null;
   actualizarSeccionCostos(true);
 }
+window.actualizarSoloCostos = actualizarSoloCostos;
+window.actualizarSeccionCostos = actualizarSeccionCostos;
 
 function actualizarSeccionCostos(redibujarCurva = true) {
   if (!ultimaSimActual) return;
@@ -754,15 +758,57 @@ function actualizarSeccionCostos(redibujarCurva = true) {
     elDesc.innerHTML = `Excede límite (T_max=${ultimaSimActual.T_sup_max.toFixed(1)}°C / ${cToF(ultimaSimActual.T_sup_max).toFixed(0)}°F)`;
   }
 
+  const elCurrR = document.getElementById('optCurrRampa');
+  const elCurrP = document.getElementById('optCurrPresion');
+  const elCurrQ = document.getElementById('optCurrCaudal');
+  if (elCurrR) elCurrR.textContent = p.rampa.toFixed(4);
+  if (elCurrP) elCurrP.textContent = p.presion.toFixed(2);
+  if (elCurrQ) elCurrQ.textContent = p.caudal.toLocaleString('en-US');
+
   if (ultimoOptimoEncontrado) {
-    document.getElementById('optBestRampa').textContent = ultimoOptimoEncontrado.rampa.toFixed(4);
-    document.getElementById('optBestPresion').textContent = ultimoOptimoEncontrado.presion.toFixed(2);
-    document.getElementById('optBestCaudal').textContent = ultimoOptimoEncontrado.caudal.toLocaleString('en-US');
-    document.getElementById('kpiCostoOptimo').textContent = ultimoOptimoEncontrado.J.toFixed(3);
+    const rTxt = ultimoOptimoEncontrado.rampa.toFixed(4);
+    const pTxt = ultimoOptimoEncontrado.presion.toFixed(2);
+    const qTxt = ultimoOptimoEncontrado.caudal.toLocaleString('en-US');
     const ahorroOpt = (1.0 - ultimoOptimoEncontrado.J) * 100.0;
-    document.getElementById('kpiAhorroOptimo').textContent = ahorroOpt >= 0
-      ? `Ahorro máximo: ${ahorroOpt.toFixed(1)}% vs Base`
-      : `Mínimo factible: +${Math.abs(ahorroOpt).toFixed(1)}%`;
+    const jTxt = ultimoOptimoEncontrado.J.toFixed(3);
+
+    const elR = document.getElementById('optBestRampa');
+    const elP = document.getElementById('optBestPresion');
+    const elQ = document.getElementById('optBestCaudal');
+    if (elR) elR.textContent = rTxt;
+    if (elP) elP.textContent = pTxt;
+    if (elQ) elQ.textContent = qTxt;
+
+    const elR5 = document.getElementById('optBestRampa_s5');
+    const elP5 = document.getElementById('optBestPresion_s5');
+    const elQ5 = document.getElementById('optBestCaudal_s5');
+    const elA5 = document.getElementById('optBestAhorro_s5');
+    if (elR5) elR5.textContent = rTxt;
+    if (elP5) elP5.textContent = pTxt;
+    if (elQ5) elQ5.textContent = qTxt;
+    if (elA5) elA5.textContent = `${ahorroOpt >= 0 ? '-' + ahorroOpt.toFixed(1) + '%' : '+' + Math.abs(ahorroOpt).toFixed(1) + '%'}`;
+
+    const btnSlideOpt = document.getElementById('btnSlideOpt');
+    if (btnSlideOpt) {
+      btnSlideOpt.textContent = `Caso Óptimo (${ahorroOpt >= 0 ? '-' + ahorroOpt.toFixed(1) + '%' : '+' + Math.abs(ahorroOpt).toFixed(1) + '%'})`;
+    }
+
+    const elS7R = document.getElementById('slide7OptRampa');
+    const elS7P = document.getElementById('slide7OptPresion');
+    const elS7Q = document.getElementById('slide7OptCaudal');
+    if (elS7R) elS7R.textContent = rTxt;
+    if (elS7P) elS7P.textContent = pTxt;
+    if (elS7Q) elS7Q.textContent = qTxt;
+
+    const elCostOpt = document.getElementById('kpiCostoOptimo');
+    if (elCostOpt) elCostOpt.textContent = jTxt;
+
+    const elAhorroOpt = document.getElementById('kpiAhorroOptimo');
+    if (elAhorroOpt) {
+      elAhorroOpt.textContent = ahorroOpt >= 0
+        ? `Ahorro máximo: ${ahorroOpt.toFixed(1)}% vs Base`
+        : `Mínimo factible: +${Math.abs(ahorroOpt).toFixed(1)}%`;
+    }
   }
 
   if (!redibujarCurva || !chartCostos) return;
@@ -796,6 +842,17 @@ function actualizarSeccionCostos(redibujarCurva = true) {
   chartCostos.options.scales.x.title.text = etiquetasEje[varCostoSeleccionada];
   chartCostos.options.scales.x.min = minV;
   chartCostos.options.scales.x.max = maxV;
+
+  // Zoom dinámico inteligente enfocado en la zona operativa real y valle óptimo
+  const allY = ptsTotal.map(pt => pt.y).filter(y => Number.isFinite(y));
+  if (allY.length > 0) {
+    const minValY = Math.min(...allY);
+    const minY = Math.max(0.40, Math.floor((minValY - 0.05) * 20) / 20);
+    const maxY = Math.min(2.4, Math.max(1.35, Math.ceil((minValY + 0.70) * 20) / 20));
+    chartCostos.options.scales.y.min = minY;
+    chartCostos.options.scales.y.max = maxY;
+  }
+
   chartCostos.data.datasets[0].data = ptsTotal;
   chartCostos.data.datasets[1].data = ptsTurbina;
   chartCostos.data.datasets[2].data = ptsResto;
@@ -821,9 +878,12 @@ function actualizarCandadosOpt() {
     btn.disabled = (fijas >= 3);
     btn.style.opacity = (fijas >= 3) ? '0.5' : '1';
   }
+
+  // Recalcular inmediatamente el óptimo condicional en tiempo real sin alterar sliders actuales
+  ejecutarOptimizacionHorno(false);
 }
 
-function ejecutarOptimizacionHorno() {
+function ejecutarOptimizacionHorno(aplicarSliders = true) {
   const btn = document.getElementById('btnOptimizarHorno');
   const statusEl = document.getElementById('optStatusMsg');
 
@@ -831,102 +891,105 @@ function ejecutarOptimizacionHorno() {
   const lockPresion = document.getElementById('chkLockPresion')?.checked || false;
   const lockCaudal  = document.getElementById('chkLockCaudal')?.checked || false;
 
-  if (lockRampa && lockPresion && lockCaudal) {
-    actualizarSeccionCostos(true);
-    if (statusEl) {
-      statusEl.innerHTML = '<span style="color:#fbbf24;">⚠️ Todas las variables están fijadas: se evaluó el punto actual sin iterar.</span>';
-    }
-    return;
-  }
+  const pBase = leerValores();
+  const acero = METALES[document.getElementById('selAcero').value];
+  const cfgCosto = leerPesosCosto();
+  const simRef13 = obtenerReferenciaBaseCosto(pBase, acero, 13);
 
-  if (btn) btn.disabled = true;
-  if (statusEl) statusEl.innerHTML = '<span style="color:#38bdf8;">Optimizando variables libres sobre EDPF 2D...</span>';
+  const clamp = (v, b) => Math.max(b[0], Math.min(b[1], v));
 
-  setTimeout(() => {
-    const pBase = leerValores();
-    const acero = METALES[document.getElementById('selAcero').value];
-    const cfgCosto = leerPesosCosto();
-    const simRef13 = obtenerReferenciaBaseCosto(pBase, acero, 13);
+  let best = { rampa: pBase.rampa, presion: pBase.presion, caudal: pBase.caudal, J: Infinity };
 
-    const clamp = (v, b) => Math.max(b[0], Math.min(b[1], v));
+  const rampasGrid = lockRampa   ? [pBase.rampa]   : [0.0136, 0.0170, 0.0205, 0.0240, 0.0275, 0.0310, 0.0350];
+  const presGrid   = lockPresion ? [pBase.presion] : [2.5, 2.75, 3.0, 3.25, 3.5, 3.75, 4.0];
+  const caudalGrid = lockCaudal  ? [pBase.caudal]  : [25000, 32000, 39000, 46000, 52000, 60000];
 
-    let best = { rampa: pBase.rampa, presion: pBase.presion, caudal: pBase.caudal, J: Infinity };
-
-    const rampasGrid = lockRampa   ? [pBase.rampa]   : [0.010, 0.018, 0.030, 0.055, 0.090];
-    const presGrid   = lockPresion ? [pBase.presion] : [2.2, 3.2, 4.3, 5.4];
-    const caudalGrid = lockCaudal  ? [pBase.caudal]  : [30000, 42000, 52000, 68000, 85000];
-
-    for (let r of rampasGrid) {
-      for (let pr of presGrid) {
-        for (let q of caudalGrid) {
-          const cand = { ...pBase, rampa: r, presion: pr, caudal: q };
-          const simC = simularTermica(cand, acero, false, 13);
-          const evC = evaluarCostoNorm(cand, simC, simRef13, cfgCosto);
-          if (evC.J_total < best.J) {
-            best = { rampa: r, presion: pr, caudal: q, J: evC.J_total };
-          }
-        }
-      }
-    }
-
-    let stepR = lockRampa ? 0 : 0.004;
-    let stepP = lockPresion ? 0 : 0.45;
-    let stepQ = lockCaudal ? 0 : 4000;
-
-    for (let iter = 0; iter < 5; iter++) {
-      let mejoro = false;
-      const dirs = [];
-      if (!lockRampa)   dirs.push([stepR, 0, 0], [-stepR, 0, 0]);
-      if (!lockPresion) dirs.push([0, stepP, 0], [0, -stepP, 0]);
-      if (!lockCaudal)  dirs.push([0, 0, stepQ], [0, 0, -stepQ]);
-
-      for (let [dr, dp, dq] of dirs) {
-        const nr = lockRampa   ? pBase.rampa   : clamp(best.rampa + dr, BOUNDS.rampa);
-        const np = lockPresion ? pBase.presion : clamp(best.presion + dp, BOUNDS.presion);
-        const nq = lockCaudal  ? pBase.caudal  : clamp(best.caudal + dq, BOUNDS.caudal);
-        const cand = { ...pBase, rampa: nr, presion: np, caudal: nq };
+  for (let r of rampasGrid) {
+    for (let pr of presGrid) {
+      for (let q of caudalGrid) {
+        const cand = { ...pBase, rampa: r, presion: pr, caudal: q };
         const simC = simularTermica(cand, acero, false, 13);
         const evC = evaluarCostoNorm(cand, simC, simRef13, cfgCosto);
-        if (evC.J_total < best.J - 1e-5) {
-          best = { rampa: nr, presion: np, caudal: nq, J: evC.J_total };
-          mejoro = true;
+        if (evC.J_total < best.J) {
+          best = { rampa: r, presion: pr, caudal: q, J: evC.J_total };
         }
       }
-      if (!mejoro) {
-        stepR *= 0.5;
-        stepP *= 0.5;
-        stepQ *= 0.5;
+    }
+  }
+
+  let stepR = lockRampa ? 0 : 0.0016;
+  let stepP = lockPresion ? 0 : 0.15;
+  let stepQ = lockCaudal ? 0 : 2500;
+
+  for (let iter = 0; iter < 5; iter++) {
+    let mejoro = false;
+    const dirs = [];
+    if (!lockRampa)   dirs.push([stepR, 0, 0], [-stepR, 0, 0]);
+    if (!lockPresion) dirs.push([0, stepP, 0], [0, -stepP, 0]);
+    if (!lockCaudal)  dirs.push([0, 0, stepQ], [0, 0, -stepQ]);
+
+    for (let [dr, dp, dq] of dirs) {
+      const nr = lockRampa   ? pBase.rampa   : clamp(best.rampa + dr, BOUNDS.rampa);
+      const np = lockPresion ? pBase.presion : clamp(best.presion + dp, BOUNDS.presion);
+      const nq = lockCaudal  ? pBase.caudal  : clamp(best.caudal + dq, BOUNDS.caudal);
+      const cand = { ...pBase, rampa: nr, presion: np, caudal: nq };
+      const simC = simularTermica(cand, acero, false, 13);
+      const evC = evaluarCostoNorm(cand, simC, simRef13, cfgCosto);
+      if (evC.J_total < best.J - 1e-5) {
+        best = { rampa: nr, presion: np, caudal: nq, J: evC.J_total };
+        mejoro = true;
       }
     }
+    if (!mejoro) {
+      stepR *= 0.5;
+      stepP *= 0.5;
+      stepQ *= 0.5;
+    }
+  }
 
-    best.rampa   = lockRampa   ? pBase.rampa   : parseFloat((Math.round(best.rampa / 0.0005) * 0.0005).toFixed(4));
-    best.presion = lockPresion ? pBase.presion : parseFloat((Math.round(best.presion / 0.1) * 0.1).toFixed(2));
-    best.caudal  = lockCaudal  ? pBase.caudal  : Math.round(best.caudal / 500) * 500;
+  best.rampa   = lockRampa   ? pBase.rampa   : clamp(parseFloat((Math.round(best.rampa / 0.0002) * 0.0002).toFixed(4)), BOUNDS.rampa);
+  best.presion = lockPresion ? pBase.presion : clamp(parseFloat((Math.round(best.presion / 0.1) * 0.1).toFixed(2)), BOUNDS.presion);
+  best.caudal  = lockCaudal  ? pBase.caudal  : clamp(Math.round(best.caudal / 500) * 500, BOUNDS.caudal);
 
+  const simFinalOpt = simularTermica({ ...pBase, rampa: best.rampa, presion: best.presion, caudal: best.caudal }, acero, false, 13);
+  const evFinalOpt = evaluarCostoNorm({ ...pBase, rampa: best.rampa, presion: best.presion, caudal: best.caudal }, simFinalOpt, simRef13, cfgCosto);
+  best.J = evFinalOpt.J_total;
+
+  ultimoOptimoEncontrado = {
+    rampa: best.rampa,
+    presion: best.presion,
+    caudal: best.caudal,
+    J: best.J
+  };
+  window.ultimoOptimoEncontrado = ultimoOptimoEncontrado;
+
+  const ahorroPct = (1.0 - best.J) * 100.0;
+  const btnSlideOpt = document.getElementById('btnSlideOpt');
+  if (btnSlideOpt) {
+    const signo = ahorroPct >= 0 ? '-' : '+';
+    btnSlideOpt.textContent = `Caso Óptimo (${signo}${Math.abs(ahorroPct).toFixed(1)}%)`;
+  }
+
+  if (aplicarSliders) {
     document.getElementById('rngRampa').value = best.rampa;
     document.getElementById('rngPresion').value = best.presion;
     document.getElementById('rngCaudal').value = best.caudal;
-
     _modoRapido = false;
     actualizar(true);
-
-    const simRef25 = obtenerReferenciaBaseCosto(leerValores(), acero, 25);
-    const evFinal25 = evaluarCostoNorm(leerValores(), ultimaSimActual, simRef25, cfgCosto);
-    ultimoOptimoEncontrado = {
-      rampa: best.rampa,
-      presion: best.presion,
-      caudal: best.caudal,
-      J: evFinal25.J_total
-    };
-
+  } else {
     actualizarSeccionCostos(true);
+  }
 
-    if (statusEl) {
-      const ahorroPct = (1.0 - evFinal25.J_total) * 100.0;
-      statusEl.innerHTML = `<span style="color:#059669;">✔ Óptimo aplicado: <strong>dT/dt=${best.rampa.toFixed(4)} °C/s</strong>${lockRampa ? ' (Fija)' : ''}, <strong>P=${best.presion.toFixed(2)} bar</strong>${lockPresion ? ' (Fija)' : ''}, <strong>Q=${best.caudal.toLocaleString('en-US')} ft³/min</strong>${lockCaudal ? ' (Fijo)' : ''} (${ahorroPct >= 0 ? 'Ahorro ' + ahorroPct.toFixed(1) + '%' : 'Variación +' + Math.abs(ahorroPct).toFixed(1) + '%'} vs Base).</span>`;
-    }
-    if (btn) btn.disabled = false;
-  }, 25);
+  if (statusEl) {
+    const ahorroPct = (1.0 - best.J) * 100.0;
+    const lockInfo = [];
+    if (lockRampa) lockInfo.push(`Rampa fijada=${pBase.rampa.toFixed(4)}`);
+    if (lockPresion) lockInfo.push(`Presión fijada=${pBase.presion.toFixed(2)}`);
+    if (lockCaudal) lockInfo.push(`Caudal fijado=${pBase.caudal.toLocaleString('en-US')}`);
+
+    const lockTag = lockInfo.length > 0 ? ` <span style="color:#d97706; font-size:0.80rem;">(Modo Restringido: ${lockInfo.join(', ')})</span>` : '';
+    statusEl.innerHTML = `<span style="color:#059669;">✔ Caso óptimo calculado${lockTag}: <strong>dT/dt=${best.rampa.toFixed(4)} °C/s</strong>, <strong>P=${best.presion.toFixed(2)} bar</strong>, <strong>Q=${best.caudal.toLocaleString('en-US')} ft³/min</strong> (${ahorroPct >= 0 ? 'Ahorro ' + ahorroPct.toFixed(1) + '%' : 'Variación +' + Math.abs(ahorroPct).toFixed(1) + '%'} vs Base).</span>`;
+  }
 }
 
 // =========================================================================
@@ -934,20 +997,20 @@ function ejecutarOptimizacionHorno() {
 // =========================================================================
 function calcularSensibilidadEDPF(pActual, acero, simActual) {
   const definiciones = [
-    { id: 'rampa',    nom: 'Rampa de Calentamiento (dT/dt)', u: '°C/s',   desc: 'Controla el gradiente térmico externo del gas en la cámara' },
-    { id: 'fc',       nom: 'Contacto Interlaminar (f_c)',    u: '%',      desc: 'Fracción real de contacto metal–metal entre espiras (gobierna ξ_geo, α y β)' },
-    { id: 'kgas0',    nom: 'Conductividad Base Gas (k_gas,0)', u: 'W/m·K', desc: 'Conductividad del gas protector a 298.15 K (escala como ((T+273.15)/298.15)^0.78 en convección, brecha y α, β)' },
-    { id: 'rext',     nom: 'Radio Exterior Bobina (R_ext)',  u: 'm',      desc: 'Define la longitud característica radial L₀ y la escala de espiras N_esp' },
-    { id: 'tumbral',  nom: 'Umbral de Recocido (T_umbral)',  u: '°C',     desc: 'Temperatura objetivo de recristalización y conductividad k_H2(T_ref)' },
-    { id: 'kr0',      nom: 'Conductividad Radial Base (kr0)',u: 'W/m·K',  desc: 'Resistencia térmica de contacto entre espiras enrolladas' },
-    { id: 'rint',     nom: 'Radio Interior Mandril (R_int)', u: 'm',      desc: 'Área convectiva interna y espesor radial efectivo L₀' },
-    { id: 'caudal',   nom: 'Caudal Volumétrico H₂ (Q)',      u: 'ft³/min', desc: 'Controla la velocidad anular, el número de Reynolds (Re) y el coeficiente h_c' },
-    { id: 'presion',  nom: 'Presión Hidrógeno (P_H2)',       u: 'bar',    desc: 'Aumenta densidad del gas protector ρ_H2 y transporte convectivo' },
-    { id: 'deltaH',   nom: 'Entalpía Transición (ΔH)',       u: 'J/kg',   desc: 'Calor latente absorbido durante transformación de fase' },
-    { id: 'hc',       nom: 'Ancho Axial Bobina (H_c)',       u: 'm',      desc: 'Longitud de trayectoria axial y área lateral expuesta' },
-    { id: 'kz0',      nom: 'Conductividad Acero (k_z0)',     u: 'W/m·K',  desc: 'Conductividad del acero sólido k_acero (conducción axial y contraste ξ_geo)' },
-    { id: 'dcamp',    nom: 'Diámetro de Campana (D_camp)',   u: 'm',      desc: 'Diámetro hidráulico D_hid del canal anular exterior' },
-    { id: 'deltalam', nom: 'Paso Interlaminar (δ_lam)',     u: 'mm',     desc: 'Espesor interlaminar que escala N_esp, α, β y el tiempo de relajación τ_char' }
+    { id: 'rampa',    nom: 'Rampa de Calentamiento',        u: '°C/s',   desc: 'Controla el gradiente térmico externo del gas en la cámara' },
+    { id: 'fc',       nom: 'Contacto Interlaminar',          u: '%',      desc: 'Fracción real de contacto metal–metal entre espiras' },
+    { id: 'kgas0',    nom: 'Conductividad del Gas',         u: 'W/m·K',  desc: 'Conductividad del gas protector según temperatura y pureza' },
+    { id: 'rext',     nom: 'Radio Exterior de Bobina',       u: 'm',      desc: 'Define la longitud característica radial y masa de la bobina' },
+    { id: 'tumbral',  nom: 'Temperatura Umbral de Recocido', u: '°C',     desc: 'Temperatura objetivo para recristalización completa ferrítica' },
+    { id: 'kr0',      nom: 'Conductividad Térmica Radial',   u: 'W/m·K',  desc: 'Resistencia térmica efectiva en dirección perpendicular al laminado' },
+    { id: 'rint',     nom: 'Radio Interior del Mandril',     u: 'm',      desc: 'Área convectiva interna y espesor radial efectivo' },
+    { id: 'caudal',   nom: 'Caudal de Gas Hidrógeno',        u: 'ft³/min', desc: 'Controla la velocidad anular de circulación y el coeficiente convectivo' },
+    { id: 'presion',  nom: 'Presión de Gas Hidrógeno',       u: 'bar',    desc: 'Densidad del gas protector y capacidad de transporte convectivo' },
+    { id: 'deltaH',   nom: 'Entalpía de Transición',         u: 'J/kg',   desc: 'Calor latente absorbido durante la transformación de fase' },
+    { id: 'hc',       nom: 'Altura Axial de Bobina',         u: 'm',      desc: 'Longitud de trayectoria axial y área lateral expuesta' },
+    { id: 'kz0',      nom: 'Conductividad del Acero',        u: 'W/m·K',  desc: 'Conductividad térmica axial del acero sólido' },
+    { id: 'dcamp',    nom: 'Diámetro de Campana',            u: 'm',      desc: 'Diámetro hidráulico del canal anular exterior' },
+    { id: 'deltalam', nom: 'Espesor de Lámina',              u: 'mm',     desc: 'Calibre del fleje que gobierna la inercia difusiva térmica' }
   ];
 
   const prevModo = _modoRapido;
@@ -1014,9 +1077,27 @@ function cambiarVistaFases(modo) {
   }
 }
 
+function redibujarDiagramaFasesActual() {
+  const p = leerValores();
+  const acero = METALES[document.getElementById('selAcero').value];
+  if (ultimaSimActual && ultimaSimBase) {
+    dibujarDiagramaFasesSuperpuesto(acero, p, ultimaSimActual, ultimaSimBase);
+  }
+}
+window.redibujarDiagramaFasesActual = redibujarDiagramaFasesActual;
+
 function dibujarDiagramaFasesSuperpuesto(acero, pActual, simActual, simBase) {
   const canvas = document.getElementById('canvasFases');
   if (!canvas) return;
+
+  if (canvas.parentElement) {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    if (rect.width > 100 && rect.height > 100) {
+      canvas.width = Math.round(rect.width);
+      canvas.height = Math.round(rect.height);
+    }
+  }
+
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
@@ -1324,7 +1405,7 @@ function dibujarDiagramaFasesSuperpuesto(acero, pActual, simActual, simBase) {
   document.getElementById('lblCarbonoFases').innerText = `${acero.C.toFixed(2)}% C — ${acero.nombre}`;
   document.getElementById('fasesResumenTrayectoria').innerHTML = `
     <span class="legend-pill"><span style="width:10px;height:10px;border-radius:50%;background:#10b981;display:inline-block;"></span> Simulación Actual: <strong>${simActual.tiempo.toFixed(2)} h</strong></span>
-    <span class="legend-pill"><span style="width:10px;height:10px;border-radius:50%;background:#f97316;display:inline-block;"></span> Caso Base Calibrado: <strong>${simBase.tiempo.toFixed(2)} h</strong></span>
+    <span class="legend-pill"><span style="width:10px;height:10px;border-radius:50%;background:#f97316;display:inline-block;"></span> Caso Base (Parámetros de Planta): <strong>${simBase.tiempo.toFixed(2)} h</strong></span>
     <span class="legend-pill"><span style="width:10px;height:10px;border-radius:50%;background:#0ea5e9;display:inline-block;"></span> Gradiente ΔT: <strong>${simActual.deltaT.toFixed(1)} °C</strong></span>
     <span class="legend-pill"><span style="width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;"></span> Límite Sticking: <strong>890 °C</strong></span>
   `;
@@ -1357,7 +1438,7 @@ function dibujarDiagramaFasesSuperpuesto(acero, pActual, simActual, simBase) {
           <strong style="font-family:'JetBrains Mono',monospace; color:#059669;">${simActual.tiempo.toFixed(2)} h</strong>
         </div>
         <div class="hud-row">
-          <span style="color:#d9480f;">Duración Caso Base:</span>
+          <span style="color:#d9480f;">Duración Base (Planta):</span>
           <strong style="font-family:'JetBrains Mono',monospace; color:#d9480f;">${simBase.tiempo.toFixed(2)} h</strong>
         </div>
         <div class="hud-row">
@@ -1874,7 +1955,7 @@ function initCharts() {
     data: {
       datasets: [
         { label: 'Punto Frío (Configuración Actual)', data: [], borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.13)', borderWidth: 3.2, fill: true, tension: 0.25, pointRadius: 0 },
-        { label: 'Punto Frío (Caso Base Calibrado)', data: [], borderColor: '#f97316', borderWidth: 2.4, borderDash: [6, 4], fill: false, tension: 0.25, pointRadius: 0 },
+        { label: 'Punto Frío — Caso Base (Parámetros de Planta)', data: [], borderColor: '#f97316', borderWidth: 2.4, borderDash: [6, 4], fill: false, tension: 0.25, pointRadius: 0 },
         { label: 'Superficie Exterior (Actual)', data: [], borderColor: '#0ea5e9', borderWidth: 1.9, borderDash: [2, 2], fill: false, tension: 0.25, pointRadius: 0 },
         { label: 'Umbral Recocido', data: [], borderColor: '#a21caf', borderWidth: 2.0, borderDash: [4, 4], pointRadius: 0, fill: false },
         { label: 'Gas protector (rampa actual)', data: [], borderColor: '#284b9e', borderWidth: 2.3, borderDash: [7, 5], pointRadius: 0, pointHoverRadius: 4, fill: false, tension: 0, order: 10 }
@@ -1962,6 +2043,10 @@ function initCharts() {
       }
     });
   }
+  window.chartSuper = chartSuper;
+  window.chartActual = chartActual;
+  window.chartBase = chartBase;
+  window.chartRecristalizacion = chartRecristalizacion;
 }
 
 function actualizarEtiquetasRapido() {
@@ -2012,7 +2097,6 @@ function actualizarConRAF() {
 }
 
 function actualizarAltaRes() {
-  ultimoOptimoEncontrado = null;
   _modoRapido = false;
   actualizar(true);
 }
@@ -2129,6 +2213,87 @@ function renderizarTablaSensibilidad(sensList) {
       </tr>
     `;
   }).join('');
+
+  const elMini = document.getElementById('miniGraficoSensibilidad');
+  if (elMini && sensList && sensList.length >= 4) {
+    const s1 = sensList[0];
+    const s2 = sensList[1];
+    const s3 = sensList[2];
+    const s4 = sensList[3];
+    const resto = sensList.slice(4).reduce((acc, curr) => acc + curr.pesoPct, 0);
+    const sumaTop4 = s1.pesoPct + s2.pesoPct + s3.pesoPct + s4.pesoPct;
+
+    elMini.innerHTML = `
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:12px; margin-bottom:12px;">
+        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-weight:700; font-size:0.86rem; color:#1e293b;">#1 ${s1.nom}</span>
+            <strong style="color:#284b9e; font-family:'JetBrains Mono',monospace; font-size:1.05rem;">${s1.pesoPct.toFixed(1)}%</strong>
+          </div>
+          <div style="height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
+            <div style="width:${Math.min(100, s1.pesoPct).toFixed(1)}%; height:100%; background:#284b9e;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:0.75rem; color:#64748b;">
+            <span>${s1.desc || 'Aporte térmico'}</span>
+            <span style="color:#059669; font-weight:600;">Control Horno</span>
+          </div>
+        </div>
+
+        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-weight:700; font-size:0.86rem; color:#1e293b;">#2 ${s2.nom}</span>
+            <strong style="color:#fd5f00; font-family:'JetBrains Mono',monospace; font-size:1.05rem;">${s2.pesoPct.toFixed(1)}%</strong>
+          </div>
+          <div style="height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
+            <div style="width:${Math.min(100, (s2.pesoPct / s1.pesoPct) * 100).toFixed(1)}%; height:100%; background:#fd5f00;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:0.75rem; color:#64748b;">
+            <span>${s2.desc || 'Inercia difusiva'}</span>
+            <span style="color:#284b9e; font-weight:600;">Logística Cargas</span>
+          </div>
+        </div>
+
+        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-weight:700; font-size:0.86rem; color:#1e293b;">#3 ${s3.nom}</span>
+            <strong style="color:#059669; font-family:'JetBrains Mono',monospace; font-size:1.05rem;">${s3.pesoPct.toFixed(1)}%</strong>
+          </div>
+          <div style="height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
+            <div style="width:${Math.min(100, (s3.pesoPct / s1.pesoPct) * 100).toFixed(1)}%; height:100%; background:#059669;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:0.75rem; color:#64748b;">
+            <span>${s3.desc || 'Resistencia interfacial'}</span>
+            <span style="color:#64748b;">Bobinado</span>
+          </div>
+        </div>
+
+        <div style="background:#fff; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; box-shadow:0 2px 8px rgba(0,0,0,0.03);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <span style="font-weight:700; font-size:0.86rem; color:#1e293b;">#4 ${s4.nom}</span>
+            <strong style="color:#0ea5e9; font-family:'JetBrains Mono',monospace; font-size:1.05rem;">${s4.pesoPct.toFixed(1)}%</strong>
+          </div>
+          <div style="height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden;">
+            <div style="width:${Math.min(100, (s4.pesoPct / s1.pesoPct) * 100).toFixed(1)}%; height:100%; background:#0ea5e9;"></div>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:6px; font-size:0.75rem; color:#64748b;">
+            <span>${s4.desc || 'Atmósfera convectiva'}</span>
+            <span style="color:#64748b;">Atmósfera</span>
+          </div>
+        </div>
+
+        <div style="background:#f8fafc; border:1px dashed #cbd5e1; border-radius:8px; padding:12px 14px; display:flex; flex-direction:column; justify-content:center;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span style="font-weight:600; font-size:0.82rem; color:#64748b;">Otras ${sensList.length - 4} Variables</span>
+            <strong style="color:#64748b; font-family:'JetBrains Mono',monospace;">${resto.toFixed(1)}%</strong>
+          </div>
+          <div style="height:6px; background:#e2e8f0; border-radius:3px; overflow:hidden;">
+            <div style="width:${Math.min(100, resto).toFixed(1)}%; height:100%; background:#94a3b8;"></div>
+          </div>
+          <small style="color:#94a3b8; font-size:0.70rem; margin-top:4px;">Top 4 explican el ${sumaTop4.toFixed(1)}%</small>
+        </div>
+      </div>
+    `;
+  }
 }
 
 function restablecerTodo() {
@@ -2175,7 +2340,7 @@ function exportarExcel() {
     ["Concentración de Carbono", acero.C + " %"],
     ["Temperatura de Umbral", p.tumbral + " °C"],
     [],
-    ["INDICADOR (KPI)", "SIMULACIÓN ACTUAL", "CASO BASE CALIBRADO", "UNIDADES"],
+    ["INDICADOR (KPI)", "SIMULACIÓN ACTUAL", "CASO BASE (PARÁMETROS DE PLANTA)", "UNIDADES"],
     ["Tiempo Total de Ciclo", ultimaSimActual.tiempo.toFixed(2), ultimaSimBase.tiempo.toFixed(2), "Horas"],
     ["Variación de Tiempo vs Base", (((ultimaSimActual.tiempo - ultimaSimBase.tiempo) / ultimaSimBase.tiempo) * 100).toFixed(2), "0.00", "%"],
     ["Gradiente Térmico Residual", ultimaSimActual.deltaT.toFixed(1), ultimaSimBase.deltaT.toFixed(1), "°C"],
@@ -2225,7 +2390,7 @@ function exportarExcel() {
   }
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dataCurvas), "Curvas_Temporales");
 
-  XLSX.writeFile(wb, "Reporte_Sensibilidad_EDPF_2D.xlsx");
+  XLSX.writeFile(wb, "Reporte_Ejecutivo_Recocido_Ternium.xlsx");
 }
 
 window.addEventListener('load', function() {
@@ -2234,4 +2399,6 @@ window.addEventListener('load', function() {
   initChartCostos();
   _modoRapido = false;
   actualizar(true);
+  ejecutarOptimizacionHorno(false);
+  actualizarSeccionCostos(true);
 });
